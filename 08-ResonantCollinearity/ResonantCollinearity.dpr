@@ -32,10 +32,11 @@ var
   AntiNodeMap: array of array of Boolean;
   AntiNodeCount: Integer;
 
-  procedure Mark(const ANode: TPoint);
+  function Mark(const ANode: TPoint): Boolean;
   begin
-    if (ANode.X >= 0) and (ANode.X < Length(AntiNodeMap)) and
-       (ANode.Y >= 0) and (ANode.Y < Length(AntiNodemap[0])) then
+    Result := (ANode.X >= 0) and (ANode.X < Length(AntiNodeMap)) and
+              (ANode.Y >= 0) and (ANode.Y < Length(AntiNodemap[0]));
+    if Result then
       AntiNodeMap[ANode.X, ANode.Y] := True;
   end;
 
@@ -72,7 +73,7 @@ begin
     for var x := 0 to Length(AntiNodeMap) - 1 do
       SetLength(AntiNodeMap[x], Length(InputLines));   // Y: rows
 
-    // calculate anti-nodes
+    // calculate anti-nodes for part 1
     for var ALocations in Antennas.Values do
       for var y := 0 to ALocations.Count - 2 do
         for var x := y + 1 to ALocations.Count - 1 do
@@ -81,21 +82,51 @@ begin
           Mark(ALocations[y] - D);
           Mark(ALocations[x] + D);
         end;
+
+    // count anti nodes for part 1
+    AntiNodeCount := 0;
+    for var x := 0 to Length(AntiNodeMap) - 1 do
+      for var y := 0 to Length(AntiNodeMap[x]) - 1 do
+        if AntiNodeMap[x, y] then begin
+          Inc(AntiNodeCount);
+          {$IFDEF DEBUG}
+          Writeln(Format('Antinode at %d,%d', [x, y]));
+          {$ENDIF}
+        end;
+
+    AoCSolution('Part 1:', Format('There are %d antinodes', [AntiNodeCount]));
+
+    // calculate anti-nodes for part 2
+    for var ALocations in Antennas.Values do
+      for var y := 0 to ALocations.Count - 2 do
+        for var x := y + 1 to ALocations.Count - 1 do
+        begin
+          var D := ALocations[x] - ALocations[y];
+          var P := ALocations[x];
+          while Mark(P) do
+            P := P - D;
+          P := ALocations[y];
+          while Mark(P) do
+            P := P + D;
+        end;
+
+    // count anti nodes for part 2
+    AntiNodeCount := 0;
+    for var x := 0 to Length(AntiNodeMap) - 1 do
+      for var y := 0 to Length(AntiNodeMap[x]) - 1 do
+        if AntiNodeMap[x, y] then begin
+          Inc(AntiNodeCount);
+          {$IFDEF DEBUG}
+          Writeln(Format('Antinode at %d,%d', [x, y]));
+          {$ENDIF}
+        end;
+
+    AoCSolution('Part 2:', Format('There are %d antinodes', [AntiNodeCount]));
+
   finally
     Antennas.Free;
   end;
 
-  AntiNodeCount := 0;
-  for var x := 0 to Length(AntiNodeMap) - 1 do
-    for var y := 0 to Length(AntiNodeMap[x]) - 1 do
-      if AntiNodeMap[x, y] then begin
-        Inc(AntiNodeCount);
-        {$IFDEF DEBUG}
-        Writeln(Format('Antinode at %d,%d', [x, y]));
-        {$ENDIF}
-      end;
-
-  AoCSolution(Format('There are %d antinodes', [AntiNodeCount]), EmptyStr);
 end;
 
 function ParentPath: string;
